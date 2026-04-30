@@ -1,0 +1,37 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Data files (large, keep locally)
+../fir_snakes/
+
+# Trained model checkpoints (large)
+checkpoints/*.pt
+checkpoints/*.pth
+
+# Labels cache (regenerable)
+labels_cache.pkl
+
+# Results / generated plots (regenerable)
+results/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
