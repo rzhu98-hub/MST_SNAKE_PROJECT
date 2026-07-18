@@ -19,6 +19,7 @@ from training_v3 import (
     event_interval_metrics_from_centres,
     fit_platt_score_calibration,
     grouped_shot_split,
+    intervals_from_centre_predictions,
     make_grouped_dataloaders,
     run_epoch_global,
     seed_everything,
@@ -295,6 +296,18 @@ class TrainingV3Tests(unittest.TestCase):
         self.assertEqual(metrics["n_predicted_events"], 0)
         self.assertEqual(metrics["event_recall"], 0.0)
         self.assertEqual(metrics["truth_minimum_duration_s"], 0.0)
+
+    def test_prediction_duration_filter_keeps_exact_boundary_with_offset(self):
+        centre_times = 0.020 + np.arange(4, dtype=np.float64) * 0.00025
+        intervals = intervals_from_centre_predictions(
+            centre_times,
+            np.ones(4, dtype=bool),
+            centre_step_s=0.00025,
+            min_duration_s=0.001,
+        )
+
+        self.assertEqual(len(intervals), 1)
+        self.assertAlmostEqual(intervals[0][1] - intervals[0][0], 0.001)
 
     def test_window_uncertainty_resamples_complete_shots_deterministically(self):
         probabilities = np.array([0.9, 0.8, 0.2, 0.1, 0.7, 0.3])

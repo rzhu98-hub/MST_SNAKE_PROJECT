@@ -112,6 +112,10 @@ From this directory in PowerShell:
 # Build the blinded 53-shot expert-review package (first build only)
 .venv\Scripts\python.exe ground_truth_workflow.py build --quiet
 
+# Render and hash-index all reviewer-visible raw-FIR evidence figures
+.venv\Scripts\python.exe ground_truth_workflow.py render `
+  results\v3\expert_review\review_queue_BLINDED.csv
+
 # Characterize all contour events and cluster continuous CNN candidates
 .venv\Scripts\python.exe discovery_v3.py
 
@@ -128,8 +132,12 @@ From this directory in PowerShell:
 The default training outputs are:
 
 - `checkpoints/v3_best_model.pt`
+- `checkpoints/v3_precision99.pt` and
+  `results/v3/training_report_precision99.json` for conservative triage
 - `results/v3/weak_teacher_events.json`
 - `results/v3/training_report.json`
+- `results/v3/synthetic_stress_report.json`
+- `results/v3/self_supervised_report.json`
 - `results/v3/canonical_shot_diagnostic.png` after running the visualizer
 - `results/v3/expert_review/` for blinded queues, reviewer files, and raw-FIR figures
 - `results/v3/discovery/` for event/candidate tables and the discovery report
@@ -167,26 +175,30 @@ representative, prospectively frozen expert-labeled evaluation set in which ever
 is assessed, with positive/negative denominators, uncertainty, and ambiguous or
 excluded cases reported.
 
-## Frozen V3 result (stale values pending artifact regeneration)
+## Frozen V3 development result
 
-The values in this subsection came from legacy schema-v1 artifacts and are retained
-only as a regeneration checkpoint. They must not be cited as results of the current
-schema-v2 code. Calibration values are score-calibration/threshold-selection
-diagnostics on the same shots, not an independent performance estimate.
-
-The prior deterministic seed-42 CUDA run selected epoch 15 and a
-weak-teacher-calibrated candidate-score threshold of 0.222928 using calibration
-shots only.
+The deterministic seed-42 CUDA run selected epoch 15 and a
+weak-teacher-calibrated candidate-score threshold of 0.561121 using calibration
+shots only. Calibration is the score-calibration/threshold-selection set, so its
+numbers are diagnostics rather than an independent performance estimate. The
+primary scope below is plasma-on windows; the report also binds an all-valid scope
+so off-plasma false triggers cannot disappear from evaluation.
 
 | Evaluation | Precision | Recall | F1 | AUPRC | AUROC |
 |---|---:|---:|---:|---:|---:|
-| Calibration vs weak teacher (7 shots, 1,434 windows) | 0.977 | 0.792 | 0.875 | 0.913 | 0.984 |
-| Continuous held-out test vs weak teacher (9 shots, 2,934 windows) | 0.845 | 0.835 | 0.840 | 0.903 | 0.975 |
+| Calibration vs weak teacher (7 shots, 1,191 plasma-on windows) | 0.912 | 0.783 | 0.843 | 0.878 | 0.976 |
+| Continuous held-out test vs weak teacher (9 shots, 1,584 plasma-on windows) | 0.862 | 0.818 | 0.840 | 0.905 | 0.970 |
+| Same test, all 2,934 valid windows | 0.862 | 0.818 | 0.840 | 0.903 | 0.975 |
 
 The continuous test pass evaluates every valid 0.25 ms stride position, without
-training-time boundary exclusion or off-plasma thinning. At event level, 8 of 11
-weak-teacher intervals matched 9 CNN intervals (precision 0.889, recall 0.727,
-F1 0.800; duration IoU 0.720; mean matched IoU 0.721).
+training-time boundary exclusion or off-plasma thinning. The plasma-on
+shot-bootstrap 95% intervals are 0.776--0.953 for precision, 0.657--0.942 for
+recall, and 0.755--0.896 for F1. At the primary event IoU threshold of 0.5, 6 of
+11 weak-teacher intervals match 9 CNN intervals (precision 0.667, recall 0.545,
+F1 0.600; duration IoU 0.723; mean matched IoU 0.816; onset MAE 0.417 ms). Event
+F1 is 0.800 at IoU thresholds 0.1 and 0.3. With only nine test shots, the event-F1
+shot-bootstrap interval is correspondingly broad: 0.291--1.000.
+
 For the one publication-derived positive interval, 14.000--17.375 ms, every in-event
 CNN centre exceeded the frozen threshold. The best predicted interval was
 13.377--17.627 ms (temporal IoU 0.794 and onset error 0.623 ms).
@@ -197,6 +209,12 @@ specificity, prevalence, or false-positive rate: no independently adjudicated
 expert-negative intervals exist yet. The split is shot-disjoint but not
 campaign-disjoint—adjacent March 2024 discharges occur in all three partitions—so
 even weak-teacher agreement may be optimistic under a new campaign shift.
+
+The separately frozen conservative operating point uses threshold 0.961775. On the
+same held-out plasma-on windows it reaches weak-teacher precision 0.977, recall
+0.483, and F1 0.646. Its strict event precision/recall/F1 are 0.429/0.273/0.333,
+and it covers only 0.429 of the canonical positive windows. It is therefore useful
+for low-volume conservative triage, not a replacement for the balanced detector.
 
 ## Weak-teacher corpus
 
@@ -209,14 +227,15 @@ On `fir_1201103019`, the weak teacher returns 13.990--17.290 ms at
 \(1324\pm176\) Hz, compared with the paper's 14.000--17.375 ms and approximately
 1.5 kHz.
 
-## Scientist-facing event and latent-feature catalog (stale counts pending regeneration)
+## Scientist-facing event and latent-feature catalog
 
 `discovery_v3.py` analyzes all 53 shots and writes three CSV tables plus a
-provenance-rich JSON report. The legacy frozen artifact yielded 49 continuous CNN
-candidates: 46 have temporal IoU at least 0.5 with a paper-contour event and three
-partially overlap one. Conversely, 46 of the 66 contour events have strong CNN
-overlap, 14 have partial overlap, and six are missed. Because the CNN learned from
-that detector, agreement is correlated triage evidence, not independent precision.
+provenance-rich JSON report. The frozen artifact contains 50 continuous CNN
+candidates: 45 have temporal IoU at least 0.5 with a paper-contour event and five
+partially overlap one. Conversely, 45 of the 66 contour events have strong CNN
+overlap, 16 have partial overlap, and five have no CNN overlap. Because the CNN
+learned from that detector, agreement is correlated triage evidence, not independent
+precision.
 
 Every contour event receives interpretable detector-fit descriptors for
 onset/duration, cycle count, frequency and chirp, nominal radial amplitudes and
@@ -235,30 +254,23 @@ the same contour event occur on both sides of a proxy timestamp. This does not s
 continuous survival through a crash. These are explicitly heuristic, censored FIR
 measurements—not validated resilience labels.
 
-The legacy label-free masked-autoencoder representation supported the one-cluster
-null model under the post-hoc BIC/size/stability guard recorded in that run report,
-despite tempting multi-cluster silhouette scores. This analysis was not registered
-externally before data inspection, so the guard must not be described as
-preregistered. The legacy result for 49
-CNN-selected candidates does **not** support a defensible new subtype claim. The
-teacher-supervised embedding and raw-input PCA each select two exploratory groups,
-but they remain review/outlier rankings until replicated with independent
-diagnostics. This discovery pass pools candidates from CNN train, calibration, and
-test roles; it is not a held-out discovery evaluation.
+The masked-autoencoder, teacher-supervised embedding, and raw-input PCA paths all
+select the one-cluster null model under the recorded same-family Gaussian-mixture
+BIC/size/stability guard. This post-hoc, all-shot result for 50 CNN-selected
+candidates does **not** support a defensible new subtype claim. Outlier ranks and
+continuous descriptors remain hypotheses for review until replicated with
+independent diagnostics. This discovery pass pools candidates from CNN train,
+calibration, and test roles; it is not a held-out discovery evaluation.
 
-## Label-free representation result (stale values pending regeneration)
-
-The numerical values below describe the legacy two-way schema-v1 run, not the
-current three-way reconstruction protocol. A fresh run must report the independent
-test-shot mean and variation across the frozen corruption seeds separately from the
-checkpoint-selection result.
+## Label-free representation result
 
 The masked autoencoder uses 4,585 continuous plasma-on windows without reading any
-event interval. It fits on 45 shots and selects its checkpoint from reconstruction
-loss on eight disjoint shots. The final deterministic run selected epoch 95 of 100,
-with checkpoint-selection normalized masked MSE 0.0619. Density-channel masked RMSE
-was 0.0852 versus 0.862 for zero fill; fluctuation-channel RMSE was 0.0556 versus
-0.159. This
+event interval. It uses 37 training, 8 calibration, and 8 held-out test shots. The
+final deterministic run selected epoch 99 of 100, with calibration normalized
+masked MSE 0.07235. Across five frozen corruption seeds on 672 test windows, mean
+normalized masked MSE is 0.06621 +/- 0.00097. Density-channel masked RMSE is
+0.09049 +/- 0.00059 versus 0.86655 +/- 0.00826 for zero fill;
+fluctuation-channel RMSE is 0.05734 +/- 0.00043 versus 0.16010 +/- 0.00051. This
 beats a trivial missing-value baseline, but has not yet been compared with temporal
 or neighboring-chord interpolation. Reconstruction alone does not validate the
 96-dimensional embedding as a snake class or a physical interpretation.
@@ -270,22 +282,30 @@ short, weak, crash-interrupted and crash-surviving moving peaks plus quiet,
 common-mode, breathing, out-of-band, crash-only, and phase-gradient controls. The
 benchmark is designed to expose precision/recall failure modes, including short or
 weak events and non-localized phase-gradient waves. Any operating-behavior claim
-must quote the regenerated scenario detection rates. Synthetic results test software
-and constructed failure modes only; they are not experimental accuracy and are never
-mixed into expert annotations.
+must quote the scenario detection rates. Across the 80 binary-evaluable cases, the
+balanced CNN has candidate-presence precision 1.000, recall 0.575, and F1 0.730;
+at temporal IoU 0.5 its event precision/recall/F1 are 0.400/0.350/0.373. It produces
+no candidate on any of 40 negative controls, detects all 8 clean and all 8
+crash-terminated events, detects 7/8 crash-surviving events but temporally matches
+none at IoU 0.5, and misses all 8 short and all 8 weak events. The ambiguous
+phase-gradient control is accepted by the contour teacher but rejected by the CNN.
+Synthetic results test software and deliberately constructed, distribution-shifted
+failure modes only; they are not experimental accuracy and are never mixed into
+expert annotations.
 
 ## Expert annotation before a scientific claim
 
 `annotations/events.csv` currently contains only that publication-derived positive;
 it is not an independently adjudicated representative evaluation set.
 Unreviewed time is explicitly masked as unknown and is never silently changed to
-`no_snake`. The legacy generated package contains 53 complete-shot presence screens,
-64 diverse targeted clips, 117 raw-FIR figures without model overlays, two independent
-reviewer CSVs, and a private SHA-256-linked selection manifest. Hash linkage detects
-byte changes but does not authenticate a reviewer. The workflow validates reviewer
-independence fields, interval bounds, agreement, Cohen's kappa, and an unfilled
-third-person adjudication queue. It must be regenerated and rebound to the current
-model/report pair before reviewer use. See
+`no_snake`. The current model-bound package contains 53 complete-shot presence
+screens, 64 diverse targeted clips, 117 raw-FIR figures without model overlays, two
+independent reviewer CSVs, and a private SHA-256-linked selection manifest. A render
+manifest binds the exact queue, private selection manifest, and every reviewer-visible
+PNG; finalization verifies that binding. Hash linkage detects byte changes but does
+not authenticate a reviewer. The workflow validates reviewer independence fields,
+interval bounds, agreement, Cohen's kappa, and an unfilled third-person adjudication
+queue. See
 [`annotations/review_protocol.md`](annotations/review_protocol.md).
 
 After two reviews and third-person adjudication, `ground_truth_workflow.py finalize`

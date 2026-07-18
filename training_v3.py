@@ -784,7 +784,20 @@ def intervals_from_centre_predictions(
         (float(times[start] - half_step), float(times[end] + half_step))
         for start, end in runs
     ]
-    return [interval for interval in intervals if interval[1] - interval[0] >= min_duration_s]
+    # A run containing exactly ``min_duration_s / centre_step_s`` centres can
+    # subtract to a value a few ulps below the requested duration when its time
+    # origin is non-zero.  Admit only that floating-point boundary error; the
+    # tolerance is many orders of magnitude below one sample.
+    duration_tolerance_s = (
+        16.0
+        * np.finfo(np.float64).eps
+        * max(1.0, abs(float(min_duration_s)))
+    )
+    return [
+        interval
+        for interval in intervals
+        if interval[1] - interval[0] >= min_duration_s - duration_tolerance_s
+    ]
 
 
 def interval_iou(first: tuple[float, float], second: tuple[float, float]) -> float:

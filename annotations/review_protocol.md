@@ -25,6 +25,8 @@ Run `python ground_truth_workflow.py build` to create the package under
   files linked to the exact queue bytes by SHA-256;
 - `review_queue_SELECTION_MANIFEST_DO_NOT_SHOW_REVIEWERS.json`: private sampling
   provenance containing CNN and weak-teacher evidence.
+- `reviewer_figures/render_manifest.json`: queue, private-manifest, and per-PNG
+  SHA-256 bindings for the complete rendered evidence set.
 
 The hashes detect a changed queue or response file; they are not a digital
 signature and do not authenticate the reviewer. Reviewer identity and custody
@@ -57,6 +59,14 @@ not contain CNN candidate scores, weak-teacher intervals, selection reasons, spl
 membership, or publication labels. The figure number matches `display_order` in
 the reviewer CSV. To render only one task, add
 `--task-id task_<identifier-from-the-queue>`.
+
+A complete render writes `render_manifest.json` with one hashed PNG for every queue
+task and `complete_queue_rendered=true`. Before distributing the package, require
+the reviewer-visible folder to contain exactly those manifest-listed PNGs; archive
+any superseded figures outside that folder. Finalization automatically verifies the
+queue bytes, private selection-manifest bytes, task coverage, and each recorded PNG
+hash. A one-task diagnostic render is intentionally incomplete and cannot satisfy
+that finalization check.
 
 The radius labels use the project's current nominal, evenly spaced 1.18--1.93 m
 assumption. The HDF5 files do not contain hardware coordinates or calibration

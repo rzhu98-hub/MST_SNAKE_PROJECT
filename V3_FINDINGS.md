@@ -128,36 +128,45 @@ fragmentation cannot be attributed to a crash without an independent crash
 diagnostic. The selected `fir_snakes` directory cannot be used to estimate
 population prevalence.
 
-## Frozen V3 CNN benchmark (stale values pending artifact regeneration)
+## Frozen V3 CNN development benchmark
 
-The values below came from legacy schema-v1 artifacts and are retained only as a
-regeneration checkpoint. They must not be cited as results of the current
-schema-v2 code. Calibration metrics reuse the shots that fit score calibration and
-select the threshold, so they are selection diagnostics rather than independent
-performance estimates.
+Calibration metrics reuse the shots that fit score calibration and select the
+threshold, so they are selection diagnostics rather than independent performance
+estimates. The primary metric scope is plasma-on windows; the report also binds the
+all-valid scope, including off-plasma windows.
 
 The deterministic seed-42 run uses 37 training, 7 calibration, and 9 test shots.
 The publication shot is held out from CNN fitting and selection, but it is not a
 blind case because its known event informed detector validation and project design.
 Calibration alone selected epoch 15 and the weak-teacher-calibrated candidate-score
-threshold 0.222928.
+threshold 0.561121.
 
-- calibration vs weak teacher: precision 0.977, recall 0.792, F1 0.875,
-  AUPRC 0.913, AUROC 0.984;
-- continuous held-out test vs weak teacher: precision 0.845, recall 0.835,
-  F1 0.840, AUPRC 0.903, AUROC 0.975; and
-- continuous test event agreement: precision 0.889, recall 0.727, F1 0.800,
-  duration IoU 0.720, mean matched IoU 0.721, and 0.313 ms mean onset error
-  over matched weak intervals.
+- calibration vs weak teacher (1,191 plasma-on windows): precision 0.912,
+  recall 0.783, F1 0.843, AUPRC 0.878, AUROC 0.976;
+- continuous held-out test vs weak teacher (1,584 plasma-on windows): precision
+  0.862, recall 0.818, F1 0.840, AUPRC 0.905, AUROC 0.970; and
+- continuous test event agreement at IoU 0.5: 6 matches among 9 predictions and
+  11 weak events, precision 0.667, recall 0.545, F1 0.600, duration IoU 0.723,
+  mean matched IoU 0.816, and 0.417 ms onset MAE.
 
 The continuous test pass covers all 2,934 valid stride positions without the
-training-time boundary exclusions or off-plasma thinning.
+training-time boundary exclusions or off-plasma thinning. All-valid window
+precision/recall/F1 remain 0.862/0.818/0.840, with AUPRC 0.903 and AUROC 0.975.
+Plasma-on shot-bootstrap 95% intervals are 0.776--0.953 for precision,
+0.657--0.942 for recall, and 0.755--0.896 for F1. Event F1 is 0.800 at IoU 0.1
+and 0.3, but its nine-shot 95% interval at IoU 0.5 is 0.291--1.000.
 
 On the publication-positive interval, all 14 in-event CNN centres exceed the frozen
 threshold. The predicted interval is 13.377--17.627 ms, giving temporal IoU 0.794
 and 0.623 ms onset error against the cited 14.000--17.375 ms interval. Time outside
 the cited interval is unannotated, so this check cannot estimate precision or a
 false-positive rate.
+
+A separately frozen conservative threshold of 0.961775 reaches held-out
+weak-teacher window precision 0.977 but reduces recall to 0.483 and F1 to 0.646.
+Its strict event precision/recall/F1 are 0.429/0.273/0.333, and canonical-positive
+window recall falls to 0.429. It is a conservative triage option, not evidence of
+0.99 scientific precision and not a replacement for the balanced operating point.
 
 ## Canonical publication validation
 
@@ -180,14 +189,15 @@ reproduced as an exact constant.
 The synthetic benchmark is intentionally a stress test, not a substitute for
 experimental truth. It generates a localized moving density peak with known timing
 and dynamics, then adds short/weak events, density-drop interruptions, and nuisance
-controls. The stale schema-v1 result exposed two candidate failure modes that must
-be rechecked in the regenerated benchmark:
-
-- the contour teacher accepts a coherent phase-gradient wave even though it has no
-  localized moving density maximum; and
-- the CNN operating behavior must be stated as regenerated per-scenario detection
-  rates; success on clean or constructed crash surrogates is not evidence of
-  experimental robustness.
+controls. On 80 binary-evaluable cases, the balanced CNN has presence precision
+1.000, recall 0.575, and F1 0.730. At temporal IoU 0.5, event precision/recall/F1
+are 0.400/0.350/0.373. It produces no candidate on 40 negative controls, detects
+8/8 clean and 8/8 crash-terminated events, detects 7/8 crash-surviving events but
+temporally matches 0/8, and misses 8/8 short and 8/8 weak events. The ambiguous
+phase-gradient wave is accepted by the contour teacher but rejected by the CNN.
+The crash-survival fragmentation, short-event duration rule, and weak-event miss
+are explicit operating limitations; success on any constructed surrogate is not
+evidence of experimental robustness.
 
 This explains why maximizing a single weak-label F1 is not enough. A higher
 calibration precision constraint is available through `--minimum-precision`, but it
@@ -198,11 +208,11 @@ defensible estimate additionally requires representative, prospectively frozen
 expert review of every prediction in the evaluation scope, with positives,
 ambiguous/excluded cases, and uncertainty retained.
 
-## Physical characterization and representation discovery (stale counts pending regeneration)
+## Physical characterization and representation discovery
 
-The all-shot catalog contains 66 contour events and 49 continuous CNN candidates.
-Forty-six CNN candidates strongly overlap a contour event and three partially
-overlap; from the contour side, 46 are strong matches, 14 partial matches, and six
+The all-shot catalog contains 66 contour events and 50 continuous CNN candidates.
+Forty-five CNN candidates strongly overlap a contour event and five partially
+overlap; from the contour side, 45 are strong matches, 16 partial matches, and five
 have no CNN overlap. Since the CNN was trained on contour-derived labels, this is
 correlated evidence and does not constitute independent confirmation.
 
@@ -219,21 +229,21 @@ detector-fit frequency drift of
 drift is an interpretable detector-fit descriptor; its physical cause still requires
 other diagnostics.
 
-The following masked-autoencoder values describe the stale two-way schema-v1 run,
-not the current three-way reconstruction protocol; a fresh run must report final
-test-shot results separately from checkpoint-selection results. The separate masked
-autoencoder trains on 4,585 continuous plasma windows without
-reading any event interval. It fits 45 shots, uses eight disjoint shots for
-reconstruction checkpoint selection, and exports one 96-dimensional embedding per
-window. The final run selected epoch 95/100 with normalized checkpoint-selection masked MSE
-0.0619. At candidate level, the BIC/size/stability guard selects the one-cluster null
-model. This post-hoc, all-shot exploratory result does not justify a new physical
-subtype: apparent multi-cluster partitions with moderate silhouette scores require
-held-out or independent-campaign replication.
-The supervised embedding and raw-window PCA retain two exploratory groups, but they
-are useful only for review/outlier ranking until replicated with independent
-diagnostics. Candidate clustering pools CNN train, calibration, and test roles and
-is not a held-out discovery evaluation.
+The separate masked autoencoder trains on 4,585 continuous plasma windows without
+reading any event interval. It uses a 37/8/8 shot-disjoint train/calibration/test
+split and exports one 96-dimensional embedding per window. The final run selected
+epoch 99/100 with calibration normalized masked MSE 0.07235. Across five frozen
+corruption seeds on 672 held-out test windows, normalized masked MSE is
+0.06621 +/- 0.00097. Density masked RMSE is 0.09049 +/- 0.00059 versus
+0.86655 +/- 0.00826 for zero fill, and fluctuation masked RMSE is
+0.05734 +/- 0.00043 versus 0.16010 +/- 0.00051. These results do not replace a
+stronger interpolation baseline.
+
+At candidate level, the label-free autoencoder, supervised embedding, and raw-window
+PCA all select the one-cluster null model under the same-family Gaussian-mixture
+BIC/size/stability guard. This post-hoc, all-shot exploratory result does not justify
+a new physical subtype. Candidate clustering pools CNN train, calibration, and test
+roles and is not a held-out discovery evaluation.
 
 Abrupt density decreases are exported only as FIR `density_crash_proxy` records.
 They use a guarded in-plasma interval to reject onset/termination ramps, but cannot
@@ -242,13 +252,13 @@ magnetic/temperature evidence.
 
 ## Expert-reference acquisition workflow
 
-The workflow is operational, but any package generated from legacy model/report
-artifacts must be regenerated and rebound before reviewer use.
-
-The legacy generated package includes one complete-shot presence task for every supplied
-shot and 64 diverse targeted clips, for 117 tasks total. Two reviewer CSVs are tied
-to the randomized queue by SHA-256; 117 raw-FIR figures omit CNN/teacher overlays;
-and a private, hash-linked manifest retains hidden selection provenance. A hash
+The current package is regenerated from and bound to the frozen model/report pair.
+It includes one complete-shot presence task for every supplied shot and 64 diverse
+targeted clips, for 117 tasks total. Two reviewer CSVs are tied to the randomized
+queue by SHA-256; 117 raw-FIR figures omit CNN/teacher overlays; a private,
+hash-linked manifest retains hidden selection provenance; and a render manifest
+binds the exact queue, selection manifest, and each PNG. Finalization verifies this
+figure-manifest chain. A hash
 detects byte changes but is neither access control nor reviewer authentication.
 Validation distinguishes unreviewed, explicit negative, and ambiguous judgments
 and produces agreement,
@@ -274,7 +284,7 @@ performance sample; a prospective frozen expert test set is still required.
 - The 50 kHz teacher stream preserves the 0.5--5 kHz contour motion, while the
   20 kHz CNN stream is optimized for detection and discards much of the fast crash
   and precursor bandwidth. A higher-rate auxiliary branch may ultimately help.
-- The prior V3 artifact was evaluated against development-held-out weak labels, not an
+- The current V3 artifact was evaluated against development-held-out weak labels, not an
   independently annotated, representative truth set. It demonstrated reproducible
   within-run teacher agreement and one canonical positive timing check, not scientific
   sensitivity or precision.
