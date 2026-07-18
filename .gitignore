@@ -12,6 +12,9 @@ __pycache__/
 
 # Data files (large, keep locally)
 ../fir_snakes/
+fir_snakes/
+*.hdf5
+*.h5
 
 # Trained model checkpoints (large)
 checkpoints/*.pt
@@ -22,6 +25,16 @@ labels_cache.pkl
 
 # Results / generated plots (regenerable)
 results/
+
+# Human review evidence is not regenerable. These explicit rules are defense in
+# depth if the broad results/ rule changes; archive the files per the protocol.
+results/v3/expert_review/reviewer_*_BLINDED.csv
+results/v3/expert_review/adjudication*.csv
+results/v3/expert_review/adjudication*.manifest.json
+results/v3/expert_review/agreement*.json
+results/v3/expert_review/finalized/
+results/v3/expert_review/*ARCHIVE_MANIFEST*
+results/v3/expert_review/*SELECTION_MANIFEST*
 
 # Jupyter
 .ipynb_checkpoints/

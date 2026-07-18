@@ -1,0 +1,9 @@
+# Core runtime for the paper-aligned V3 pipeline.
+# Install a CUDA-specific PyTorch wheel first when GPU acceleration is desired:
+# https://pytorch.org/get-started/locally/
+torch>=2.2,<3
+numpy>=1.26,<3
+scipy>=1.11,<2
+h5py>=3.10,<4
+matplotlib>=3.8,<4
+scikit-learn>=1.4,<2

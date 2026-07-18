@@ -49,7 +49,6 @@ N_MODES_COH = 4   # number of modes in coherence denominator (fix 1)
 # the gate sensitive to plasma turnoffs that only appear in the final ~1ms.
 # 0.4 means: if density at the end of the window is less than 40% of what
 # it was at the start, the window spans a plasma transition → reject.
-PLASMA_STABILITY_MIN = 0.4
 
 
 def _complex_projections(
@@ -83,7 +82,7 @@ def detect_snakes_v2(
     amp_threshold: float = config.SNAKE_AMP_MIN,
     band_snr:      float = config.SNAKE_BAND_SNR,
     coh_min:       float = config.SNAKE_COHERENCE_MIN,
-    stability_min: float = PLASMA_STABILITY_MIN,
+    stability_min: float = config.PLASMA_STABILITY_MIN,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor,
            torch.Tensor, torch.Tensor]:
     """
@@ -133,15 +132,20 @@ def detect_snakes_v2(
 
     if neg_band.any():
         band_neg = amp_full[:, neg_band]
-        peak_neg_val, _ = band_neg.max(dim=1)
+        peak_neg_val, peak_neg_idx = band_neg.max(dim=1)
+        f_neg  = freqs[neg_band][peak_neg_idx]
+        snr_neg_median = band_neg.median(dim=1).values.clamp(min=1e-10)
+        snr_neg = peak_neg_val / snr_neg_median
     else:
         peak_neg_val = zeros.clone()
+        f_neg        = zeros.clone()
+        snr_neg      = zeros.clone()
 
     # Take whichever rotation direction has stronger peak
     use_pos  = peak_pos_val >= peak_neg_val
     A_peak   = torch.where(use_pos, peak_pos_val, peak_neg_val)
-    f_peak   = torch.where(use_pos, f_pos.abs(), f_pos.abs())   # always positive Hz
-    snr      = snr_pos   # SNR from dominant direction
+    f_peak   = torch.where(use_pos, f_pos.abs(), f_neg.abs())   # always positive Hz
+    snr      = torch.where(use_pos, snr_pos, snr_neg)
 
     # Amplitude + SNR gate
     amp_pass = A_peak >= amp_threshold
@@ -216,7 +220,7 @@ def label_all_windows_v2(
         print(f"  Gates: amp>={config.SNAKE_AMP_MIN}, "
               f"SNR>={config.SNAKE_BAND_SNR}×, "
               f"coherence(4-mode)>={config.SNAKE_COHERENCE_MIN}, "
-              f"stability>={PLASMA_STABILITY_MIN}")
+              f"stability>={config.PLASMA_STABILITY_MIN}")
         print(f"  Frequency: complex z(t)=a1+ib1 FFT  [fix 2]")
 
     gate_counts = {"amp+snr": 0, "coh": 0, "stable": 0, "all": 0}
@@ -229,6 +233,7 @@ def label_all_windows_v2(
         is_snake, f_peak, A_peak, coherence, snr, stable = detect_snakes_v2(
             batch_norm, batch_raw, sr,
             coh_min=config.SNAKE_COHERENCE_MIN,   # read live, not captured default
+            stability_min=config.PLASMA_STABILITY_MIN,
         )
 
         # Spatial width: std across chords averaged over time
@@ -241,15 +246,19 @@ def label_all_windows_v2(
         z     = z - z.mean(dim=1, keepdim=True)
         spec  = torch.fft.fft(z, dim=1)
         freqs = torch.fft.fftfreq(z.shape[1], d=1.0 / sr).to(device)
-        # Per-window phase at peak frequency
-        T_win = z.shape[1]
-        peak_k = torch.zeros(end - start, dtype=torch.long, device=device)
-        for i in range(end - start):
-            band = (freqs.abs() >= config.SNAKE_FREQ_MIN_HZ) & \
-                   (freqs.abs() <= config.SNAKE_FREQ_MAX_HZ) & (freqs != 0)
-            if band.any():
-                peak_k[i] = spec[i].abs()[band].argmax().item()
-        phi_peak = torch.angle(spec[torch.arange(end - start), peak_k])
+        # Per-window phase at the dominant signed-frequency FFT bin.  argmax on
+        # spec[:, band] returns an index *within the compressed band*, so map it
+        # back through band_bins before indexing the full spectrum.
+        band = (freqs.abs() >= config.SNAKE_FREQ_MIN_HZ) & \
+               (freqs.abs() <= config.SNAKE_FREQ_MAX_HZ) & (freqs != 0)
+        if band.any():
+            band_bins = torch.nonzero(band, as_tuple=False).squeeze(1)
+            peak_in_band = spec[:, band_bins].abs().argmax(dim=1)
+            peak_k = band_bins[peak_in_band]
+            batch_idx = torch.arange(end - start, device=device)
+            phi_peak = torch.angle(spec[batch_idx, peak_k])
+        else:
+            phi_peak = torch.zeros(end - start, device=device)
 
         p = torch.stack([A_peak, f_peak, phi_peak, width, coherence], dim=1)
 

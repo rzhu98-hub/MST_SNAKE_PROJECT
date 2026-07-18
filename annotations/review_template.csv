@@ -1,0 +1,1 @@
+schema,queue_id,task_id,display_order,scope,shot_id,clip_start_s,clip_end_s,queue_sha256,review_status,label,event_start_s,event_end_s,additional_event_intervals_s,confidence,signal_quality,sawtooth_relation,sawtooth_evidence_source,sawtooth_time_s,reviewer_id,reviewed_utc,notes
