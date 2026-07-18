@@ -126,7 +126,7 @@ def parse_frozen_inference_config(
 ) -> FrozenInferenceConfig:
     """Validate and extract settings that must remain frozen at inference.
 
-    A diagnostic must not quietly substitute a new probability threshold,
+    A diagnostic must not quietly substitute a new candidate-score threshold,
     resampling rate, window definition, or preprocessing recipe.
     """
 
@@ -563,7 +563,7 @@ def create_canonical_shot_diagnostic(
             probabilities,
             color=MODEL_COLOR,
             linewidth=1.4,
-            label="v3 model probability",
+            label="v3 weak-teacher-calibrated candidate score",
         )
         probability_axis.axhline(
             config.threshold,
@@ -583,10 +583,10 @@ def create_canonical_shot_diagnostic(
             label="model-positive centres",
         )
         probability_axis.set_ylim(-0.03, 1.03)
-        probability_axis.set_ylabel("P(snake)")
+        probability_axis.set_ylabel("candidate score")
         probability_axis.grid(axis="y", alpha=0.2)
         probability_axis.set_title(
-            "Frozen v3 probability; outside expert interval remains unannotated",
+            "Frozen candidate score (not P(physical snake)); outside expert interval remains unannotated",
             loc="left",
         )
 
