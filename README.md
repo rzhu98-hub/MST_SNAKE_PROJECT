@@ -283,15 +283,17 @@ common-mode, breathing, out-of-band, crash-only, and phase-gradient controls. Th
 benchmark is designed to expose precision/recall failure modes, including short or
 weak events and non-localized phase-gradient waves. Any operating-behavior claim
 must quote the scenario detection rates. Across the 80 binary-evaluable cases, the
-balanced CNN has candidate-presence precision 1.000, recall 0.575, and F1 0.730;
-at temporal IoU 0.5 its event precision/recall/F1 are 0.400/0.350/0.373. It produces
+balanced CNN has candidate-presence precision 1.000, recall 0.600, and F1 0.750;
+at temporal IoU 0.5 its event precision/recall/F1 are 0.378/0.350/0.364. It produces
 no candidate on any of 40 negative controls, detects all 8 clean and all 8
-crash-terminated events, detects 7/8 crash-surviving events but temporally matches
+crash-terminated events, detects all 8 crash-surviving events but temporally matches
 none at IoU 0.5, and misses all 8 short and all 8 weak events. The ambiguous
 phase-gradient control is accepted by the contour teacher but rejected by the CNN.
 Synthetic results test software and deliberately constructed, distribution-shifted
 failure modes only; they are not experimental accuracy and are never mixed into
-expert annotations.
+expert annotations. This benchmark exposed and was reused to verify an exact-duration
+floating-point boundary fix, so the regenerated values are development diagnostics,
+not an untouched synthetic test.
 
 ## Expert annotation before a scientific claim
 

@@ -190,14 +190,16 @@ The synthetic benchmark is intentionally a stress test, not a substitute for
 experimental truth. It generates a localized moving density peak with known timing
 and dynamics, then adds short/weak events, density-drop interruptions, and nuisance
 controls. On 80 binary-evaluable cases, the balanced CNN has presence precision
-1.000, recall 0.575, and F1 0.730. At temporal IoU 0.5, event precision/recall/F1
-are 0.400/0.350/0.373. It produces no candidate on 40 negative controls, detects
-8/8 clean and 8/8 crash-terminated events, detects 7/8 crash-surviving events but
+1.000, recall 0.600, and F1 0.750. At temporal IoU 0.5, event precision/recall/F1
+are 0.378/0.350/0.364. It produces no candidate on 40 negative controls, detects
+8/8 clean and 8/8 crash-terminated events, detects 8/8 crash-surviving events but
 temporally matches 0/8, and misses 8/8 short and 8/8 weak events. The ambiguous
 phase-gradient wave is accepted by the contour teacher but rejected by the CNN.
 The crash-survival fragmentation, short-event duration rule, and weak-event miss
 are explicit operating limitations; success on any constructed surrogate is not
-evidence of experimental robustness.
+evidence of experimental robustness. This suite exposed and was reused to verify a
+floating-point duration-boundary fix, so its regenerated values are development
+diagnostics rather than an untouched synthetic test.
 
 This explains why maximizing a single weak-label F1 is not enough. A higher
 calibration precision constraint is available through `--minimum-precision`, but it
